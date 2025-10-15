@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+  <h1>Dashboard</h1>
+  <div class="row my-3">
+    <div class="col-md-4">
+      <div class="card p-3">
+        <h5>Total Spent</h5>
+        <p class="display-6">{{ total_amount }}</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-3">
+        <h5>Categories</h5>
+        <p class="display-6">{{ categories_count }}</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-3">
+        <h5>Recent Expenses</h5>
+        <p class="mb-0">{{ recent_expenses|length }} items</p>
+      </div>
+    </div>
+  </div>
+  <div class="my-3">
+    <a class="btn btn-primary" href="{% url 'tracker:expense-create' %}">Add Expense</a>
+    <a class="btn btn-secondary" href="{% url 'tracker:category-create' %}">Add Category</a>
+  </div>
+
+  <div class="card my-3">
+    <div class="card-body">
+      <h5>Spending (last months)</h5>
+      <canvas id="expensesChart" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <h5>Recent Expenses</h5>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in recent_expenses %}
+          <tr>
+            <td>{{ e.date }}</td>
+            <td>{{ e.category.name if e.category }}</td>
+            <td>{{ e.amount }} {{ e.currency }}</td>
+            <td>{{ e.description|truncatechars:50 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">No recent expenses</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+async function loadDashboard() {
+  const res = await fetch('{% url "tracker:expenses-data" %}');
+  const data = await res.json();
+  // render total
+  document.querySelector('.display-6').textContent = data.total_amount;
+
+  // render chart
+  const labels = data.chart.map(c => c.month);
+  const values = data.chart.map(c => c.total);
+  const ctx = document.getElementById('expensesChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'Monthly spending', data: values, borderColor: 'rgba(75,192,192,1)', tension: 0.2 }] },
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadDashboard().catch(console.error);
+});
+</script>
+{% endblock %}

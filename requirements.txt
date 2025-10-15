@@ -1,0 +1,8 @@
+Django>=4.2
+djangorestframework
+python-dotenv
+gunicorn
+psycopg2-binary # for production option (Postgres)
+pytest-django
+flake8
+bandit
